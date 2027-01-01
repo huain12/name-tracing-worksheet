@@ -1,0 +1,34 @@
+name: Extract site
+on:
+  push:
+    paths:
+      - 'name-tracing-worksheet.zip'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip to root
+        run: |
+          set -e
+          if [ ! -f name-tracing-worksheet.zip ]; then echo 'zip not found'; exit 0; fi
+          rm -rf /tmp/site && mkdir -p /tmp/site
+          unzip -o name-tracing-worksheet.zip -d /tmp/site
+          find /tmp/site -maxdepth 3 -print
+          SRC=/tmp/site
+          if [ ! -f "$SRC/index.html" ]; then
+            COUNT=$(find "$SRC" -mindepth 1 -maxdepth 1 -type d | wc -l)
+            FILES=$(find "$SRC" -mindepth 1 -maxdepth 1 -type f | wc -l)
+            if [ "$COUNT" -eq 1 ] && [ "$FILES" -eq 0 ]; then SRC=$(find "$SRC" -mindepth 1 -maxdepth 1 -type d); fi
+          fi
+          cp -a "$SRC"/. .
+          rm -f name-tracing-worksheet.zip
+          rm -f .github/workflows/extract.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --quiet || git commit -m 'Extract name-tracing-worksheet site'
+          git push
